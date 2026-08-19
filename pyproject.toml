@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cloud-cost-optimization-agent"
+version = "0.1.0"
+description = "Autonomous agent that detects idle/oversized EC2 instances and opens a human-reviewed Terraform right-sizing PR."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Linus Koh" }]
+dependencies = [
+    "boto3>=1.34",
+    "strands-agents>=1.0.0",
+    "anthropic>=0.121.0",
+    "python-dotenv>=1.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=5.0",
+]
+
+[project.scripts]
+ccoa = "agent.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

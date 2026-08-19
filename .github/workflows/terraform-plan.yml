@@ -1,0 +1,85 @@
+name: Terraform Plan (PR)
+
+# Runs automatically on every PR that touches terraform/**, including PRs
+# opened by the cost optimization agent. `terraform plan` is read-only and
+# safe to run unattended -- it never modifies infrastructure. Its output is
+# posted as a PR comment so a human reviewer can see exactly what would
+# change before anyone touches the (separately gated) apply workflow.
+
+on:
+  pull_request:
+    paths:
+      - "terraform/**"
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  plan:
+    name: terraform plan
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: terraform
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.7.5"
+
+      - name: Terraform Format Check
+        id: fmt
+        run: terraform fmt -check -diff
+        continue-on-error: true
+
+      - name: Terraform Init
+        id: init
+        run: terraform init -backend=false
+
+      - name: Terraform Validate
+        id: validate
+        run: terraform validate -no-color
+
+      - name: Terraform Plan
+        id: plan
+        run: terraform plan -no-color -input=false
+        continue-on-error: true
+
+      - name: Post plan as PR comment
+        uses: actions/github-script@v7
+        env:
+          PLAN: "${{ steps.plan.outputs.stdout }}${{ steps.plan.outputs.stderr }}"
+          FMT_OUTCOME: "${{ steps.fmt.outcome }}"
+          VALIDATE_OUTCOME: "${{ steps.validate.outcome }}"
+          PLAN_OUTCOME: "${{ steps.plan.outcome }}"
+        with:
+          script: |
+            const output = `#### Terraform Format: \`${process.env.FMT_OUTCOME}\`
+            #### Terraform Validate: \`${process.env.VALIDATE_OUTCOME}\`
+            #### Terraform Plan: \`${process.env.PLAN_OUTCOME}\`
+
+            <details><summary>Show Plan</summary>
+
+            \`\`\`terraform
+            ${process.env.PLAN}
+            \`\`\`
+
+            </details>
+
+            *Pushed by @${{ github.actor }}. This is a read-only plan -- no infrastructure has changed.*
+            *\`terraform apply\` requires manual approval in the protected \`production-apply\` environment. See the "Actions" tab to review and approve.*`;
+
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: output
+            });
+
+      - name: Fail job if plan failed
+        if: steps.plan.outcome == 'failure'
+        run: exit 1

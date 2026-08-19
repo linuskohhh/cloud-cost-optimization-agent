@@ -1,0 +1,72 @@
+{
+  "_comment": "Synthetic 14-day CloudWatch summary stats for demo mode. Mirrors the shape CloudWatchClient.get_utilization() would compute from live GetMetricStatistics calls. Instance IDs match the `# instance_id:` markers in terraform/ec2_instances.tf so the full pipeline (detect -> price -> patch Terraform -> PR) runs end to end without AWS credentials.",
+  "region": "us-east-1",
+  "instances": [
+    {
+      "instance_id": "i-0a1b2c3d4e5f60001",
+      "instance_type": "m5.2xlarge",
+      "name_tag": "app-server-prod",
+      "avg_cpu_percent": 3.2,
+      "max_cpu_percent": 11.4,
+      "avg_network_in_bytes_per_sec": 4200,
+      "avg_network_out_bytes_per_sec": 3100,
+      "datapoint_count": 336,
+      "_note": "Idle: low CPU, low network -> aggressive 2-size step-down."
+    },
+    {
+      "instance_id": "i-0a1b2c3d4e5f60002",
+      "instance_type": "c5.4xlarge",
+      "name_tag": "batch-worker-01",
+      "avg_cpu_percent": 24.8,
+      "max_cpu_percent": 61.0,
+      "avg_network_in_bytes_per_sec": 180000,
+      "avg_network_out_bytes_per_sec": 95000,
+      "datapoint_count": 336,
+      "_note": "Oversized: moderate CPU, real traffic -> conservative 1-size step-down."
+    },
+    {
+      "instance_id": "i-0a1b2c3d4e5f60003",
+      "instance_type": "t3.xlarge",
+      "name_tag": "dev-sandbox",
+      "avg_cpu_percent": 1.1,
+      "max_cpu_percent": 4.5,
+      "avg_network_in_bytes_per_sec": 900,
+      "avg_network_out_bytes_per_sec": 600,
+      "datapoint_count": 336,
+      "_note": "Idle: dev box nobody is using -> aggressive 2-size step-down."
+    },
+    {
+      "instance_id": "i-0a1b2c3d4e5f60004",
+      "instance_type": "r5.2xlarge",
+      "name_tag": "cache-node-a",
+      "avg_cpu_percent": 54.3,
+      "max_cpu_percent": 88.2,
+      "avg_network_in_bytes_per_sec": 5200000,
+      "avg_network_out_bytes_per_sec": 4800000,
+      "datapoint_count": 336,
+      "_note": "Right-sized: busy cache node -> no recommendation."
+    },
+    {
+      "instance_id": "i-0a1b2c3d4e5f60005",
+      "instance_type": "m5.large",
+      "name_tag": "web-frontend-01",
+      "avg_cpu_percent": 6.5,
+      "max_cpu_percent": 18.0,
+      "avg_network_in_bytes_per_sec": 3000,
+      "avg_network_out_bytes_per_sec": 2500,
+      "datapoint_count": 336,
+      "_note": "Idle by CPU/network, but m5.large is already the smallest m5 size -> no further recommendation possible."
+    },
+    {
+      "instance_id": "i-0a1b2c3d4e5f60006",
+      "instance_type": "m5.xlarge",
+      "name_tag": "nat-relay-01",
+      "avg_cpu_percent": 4.0,
+      "max_cpu_percent": 9.8,
+      "avg_network_in_bytes_per_sec": 1250000,
+      "avg_network_out_bytes_per_sec": 1180000,
+      "datapoint_count": 336,
+      "_note": "CPU looks idle, but network throughput is high (NAT/proxy traffic) -> classified oversized, not idle."
+    }
+  ]
+}

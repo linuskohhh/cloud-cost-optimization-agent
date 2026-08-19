@@ -1,0 +1,72 @@
+name: Terraform Apply (human-gated)
+
+# THE SAFETY GATE.
+#
+# This is the ONLY workflow in this repo that can run `terraform apply`, and
+# it can only be triggered manually (workflow_dispatch) against a specific
+# branch -- there is no `pull_request` or `push` trigger here, so nothing
+# ever applies automatically just because a PR was opened or merged.
+#
+# The `environment: production-apply` line below is what makes this a real
+# gate rather than a suggestion: GitHub Actions will pause the job at the
+# `environment:` boundary and refuse to run ANY step in this job until a
+# designated human reviewer approves it in the Actions UI, no matter who
+# triggered the workflow or what the plan says. This is configured once in
+# the repo (Settings -> Environments -> production-apply -> Required
+# reviewers) -- see README.md "Safety Design" for the exact steps, or run
+# `scripts/configure_github_environment.sh` to set it up via the API.
+#
+# If the environment's required reviewers are not configured, GitHub will
+# still run the job immediately -- so setting up the protection rule is a
+# mandatory one-time step, not optional (see README.md). The plan step below
+# re-runs `terraform plan` and prints it to the job log immediately before
+# apply, so the approving human's decision and the actual command that runs
+# are visible together in the same run, not just in an earlier PR comment.
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: "Branch containing the reviewed Terraform change (usually the PR's head branch)"
+        required: true
+      confirm:
+        description: 'Type "apply" to confirm you have reviewed the plan comment on the PR'
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  apply:
+    name: terraform apply (requires manual approval)
+    runs-on: ubuntu-latest
+    environment: production-apply # <-- the hard gate: requires a human approval in GitHub's UI
+    defaults:
+      run:
+        working-directory: terraform
+    steps:
+      - name: Validate confirmation input
+        run: |
+          if [ "${{ github.event.inputs.confirm }}" != "apply" ]; then
+            echo "::error::Confirmation input must be exactly 'apply'. Got: '${{ github.event.inputs.confirm }}'"
+            exit 1
+          fi
+
+      - name: Checkout target branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.branch }}
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.7.5"
+
+      - name: Terraform Init
+        run: terraform init -backend=false
+
+      - name: Terraform Plan (shown again immediately before apply)
+        run: terraform plan -no-color -input=false
+
+      - name: Terraform Apply
+        run: terraform apply -auto-approve -input=false
