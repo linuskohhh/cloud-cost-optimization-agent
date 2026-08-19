@@ -187,6 +187,31 @@ ccoa scan
 ccoa open-pr --instance-id i-0123456789abcdef0
 ```
 
+### Wiring up CI against a real AWS account
+
+`.github/workflows/terraform-plan.yml` and `terraform-apply.yml` both run
+`terraform plan`/`apply` against the `terraform/` directory's `aws` provider,
+which needs real credentials to talk to AWS. Add these as **repo secrets**
+(Settings -> Secrets and variables -> Actions) to enable that:
+
+```
+AWS_ACCESS_KEY_ID
+AWS_SECRET_ACCESS_KEY
+```
+
+(For production use, prefer OIDC + an IAM role over long-lived keys --
+swap the `aws-actions/configure-aws-credentials` step's `with:` block for
+`role-to-assume: ...` once you've set up an IAM OIDC provider trust.)
+
+**This portfolio repo does not have a live AWS account wired up on
+purpose** (it's a public demo repo -- no real credentials belong in it). As
+a result, `terraform plan` in CI legitimately fails with `No valid
+credential sources found` when you open a PR here. That's expected, not a
+bug: it proves the pipeline correctly refuses to plan against infrastructure
+it can't authenticate to, rather than silently no-op'ing. The safety gate
+(`terraform-apply.yml`'s protected environment) is independent of this and
+is fully configured -- see [Safety Design](#safety-design).
+
 ## Configuration reference
 
 All of these are environment variables (see `.env.example`):
