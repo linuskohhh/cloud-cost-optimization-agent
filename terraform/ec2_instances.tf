@@ -34,10 +34,17 @@ resource "aws_instance" "app_server" {
   }
 }
 
+# --- Right-sizing recommendation for batch-worker-01 (i-0a1b2c3d4e5f60002) ---
+# Verdict: oversized
+# c5.4xlarge -> c5.2xlarge
+# Avg CPU over 14d: 24.8%  |  Avg network: 275,000 B/s
+# Estimated savings: $248.20/mo ($2,978.40/yr, 50.0%)
+# Pricing source: static_reference_table
+#   - Average CPU 24.8% is below the oversized threshold (40.0%) over the last 14 days.
 resource "aws_instance" "batch_worker" {
   # instance_id: i-0a1b2c3d4e5f60002
   ami           = "ami-0abcdef1234567890"
-  instance_type = "c5.4xlarge"
+  instance_type = "c5.2xlarge"
 
   tags = {
     Name = "batch-worker-01"
